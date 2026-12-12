@@ -23,8 +23,6 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
-        with:
-          submodules: recursive
 
       - name: Install toolchain
         run: |
@@ -80,8 +78,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-        with:
-          submodules: recursive
 
       - name: make test-asan
         run: make test-asan

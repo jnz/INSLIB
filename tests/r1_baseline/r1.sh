@@ -5,8 +5,9 @@
 #   tests/r1_baseline/r1.sh [REF]     REF: any git commit or tag, default HEAD
 #
 # Builds tools/replay.c twice with this machine's compiler and the Makefile's
-# flags: once from REF (src/, tools/, Makefile and its KFCore commit, taken
-# with git archive, nothing is checked out) and once from the working tree.
+# flags: once from REF (src/, tools/ and Makefile, plus the KFCore commit
+# an older REF pins as a submodule, taken with git archive, nothing is
+# checked out) and once from the working tree.
 # state_dump_shim.c is linked into both with -Wl,--wrap=nav_suite_update and
 # dumps the state after every epoch, every float in C99 hex. Every dataset
 # replay of `make test` (read from the working tree's Makefile) then runs
@@ -25,9 +26,20 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 # The reference sources without touching the working tree.
-mkdir -p "$TMP/ref/KFCore"
+mkdir -p "$TMP/ref"
 git archive "$REF" src tools Makefile | tar -x -C "$TMP/ref"
-git -C KFCore archive "$(git rev-parse "$REF:KFCore")" | tar -x -C "$TMP/ref/KFCore"
+if [[ "$(git ls-tree "$REF" KFCore | cut -d" " -f2)" == "commit" ]]; then
+    # REF predates the backend's move into src/ and pins a KFCore submodule
+    # commit, which only the old submodule's object store still has.
+    KFCORE_GIT="$(git rev-parse --git-common-dir)/modules/KFCore"
+    if [[ ! -d "$KFCORE_GIT" ]]; then
+        echo "R1: $REF pins KFCore as a submodule, but $KFCORE_GIT is missing" >&2
+        exit 1
+    fi
+    mkdir -p "$TMP/ref/KFCore"
+    git --git-dir="$KFCORE_GIT" archive "$(git rev-parse "$REF:KFCore")" |
+        tar -x -C "$TMP/ref/KFCore"
+fi
 
 make_var() {
     make -s --no-print-directory -C "$1" --eval "r1-var: ; @echo \$($2)" r1-var

@@ -331,15 +331,15 @@ typedef struct
        cannot re-derive the epoch's timing decisions afterwards. */
     struct
     {
-        ahrs_time_us_t t;
-        float          gyr_rps[3];
-        float          acc_mps2[3];
-        float          mag_b[3];
-        bool           mag_valid;
-        bool           zero_rotation_update;
-        bool           active; /**< ahrs_correct_step() has work to do */
-    } step_ctx;                /**< per-epoch scratch handed from ahrs_predict_step()
-                                    to ahrs_correct_step() */
+        ahrs_time_us_t t;           /**< epoch timestamp */
+        float          gyr_rps[3];  /**< gyroscope sample of this epoch [rad/s] */
+        float          acc_mps2[3]; /**< accelerometer sample of this epoch [m/s^2] */
+        float          mag_b[3];    /**< magnetometer sample of this epoch, sanitized once */
+        bool           mag_valid;   /**< mag_b is usable this epoch */
+        bool           zero_rotation_update; /**< zero-rotation trigger of this epoch */
+        bool           active;               /**< ahrs_correct_step() has work to do */
+    } step_ctx;                              /**< per-epoch scratch handed from ahrs_predict_step()
+                                                  to ahrs_correct_step() */
 
     /* Timing / status */
     ahrs_time_us_t t_init;                 /**< init timestamp (precision-restart warm-up base) */
@@ -374,10 +374,10 @@ typedef struct
         ahrs_init. */
     struct
     {
-        bool  valid;
+        bool  valid;                  /**< a gyro bias has been latched */
         float gyr_bias_rps[3];        /**< as of the loss */
         float gyr_bias_stddev_rps[3]; /**< already inflated and clamped */
-    } bias_carry;
+    } bias_carry;                     /**< gyro bias latched by an IMU loss (REQ-AHRS-029) */
 
     /* Outlier downweighting (REQ-SYS-006, REQ-AHRS-019). */
     uint32_t n_downweighted; /**< ahrs_fuse() calls whose chi2 test tripped and
@@ -413,7 +413,7 @@ typedef struct
                                                          warning (0 = none yet) */
         float yaw_stddev_window_deg;                /**< yaw stddev at window start [deg] */
         float gyr_bias_window_dps;                  /**< |gyro bias| at window start [deg/s] */
-    } log_state;
+    } log_state; /**< logging-only bookkeeping, never read by the filter */
 } ahrs_t;
 
 /******************************************************************************

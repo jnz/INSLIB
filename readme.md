@@ -19,22 +19,22 @@ In action, fusing IMU measurements with Galileo HAS-corrected GPS/GNSS inputs:
 
 | Metric | Coverage |
 |---|---|
-| C0 (Line) | 99.4% (4688/4714) |
-| C1 (Branch) | 91.7% (3100/3379) |
-| MC/DC | 91.6% (3073/3354) |
+| C0 (Line) | 99.5% (5390/5416) |
+| C1 (Branch) | 92.5% (3817/4125) |
+| MC/DC | 92.4% (3788/4100) |
 <!-- COVERAGE:END -->
 
 <!-- STACK:START -->
-**Worst-case stack usage** in bytes, deepest call chain including KFCore and the C library, from static analysis (`make stack`):
+**Worst-case stack usage** in bytes, deepest call chain including the Kalman backend and the C library, from static analysis (`make stack`):
 
-| Entry point | x86_64-linux-gnu, GCC 14.2.0 |
+| Entry point | x86_64-pc-linux-gnu, GCC 16.2.1 |
 |---|---:|
-| `nav_suite_update()` | 13184 |
-| `ins_update()` | 11776 |
-| `ahrs_update()` | 8240 |
-| `baro_alt_update()` | 7936 |
+| `nav_suite_update()` | 13152 |
+| `ins_update()` | 11728 |
+| `ahrs_update()` | 8224 |
+| `baro_alt_update()` | 7920 |
 | `nav_suite_init()` | 3792 |
-| `ins_init()` | 3776 |
+| `ins_init()` | 3760 |
 <!-- STACK:END -->
 
 ## Example Video
@@ -334,18 +334,6 @@ the error stays below 0.3 m again (smaller is better):
 
 ## Setup
 
-This repository uses the `KFCore` git submodule. Clone it recursively:
-
-```sh
-git clone --recursive <repo-url>
-```
-
-If you already cloned without `--recursive`, fetch the submodule with:
-
-```sh
-git submodule update --init --recursive
-```
-
 The core C library only needs a C11 compiler and `make` (see Quickstart
 above). The Python bindings, plotting and reference-board tools additionally
 need a virtual environment:
@@ -383,9 +371,9 @@ Which variant do I need?
 | `src/wmm_lut.h` | x | x | | x | |
 | `src/geodetic_toolbox.c/.h` | x | x | x | x | x |
 | `src/sensor_defaults.h` | x | x | x | x | x |
-| `KFCore/c/kalman_udu.c/.h` | x | x | x | x | x |
-| `KFCore/c/linalg.c/.h` | x | x | x | x | x |
-| `KFCore/c/miniblas.c/.h` | x | x | x | x | x |
+| `src/kalman_udu.c/.h` | x | x | x | x | x |
+| `src/linalg.c/.h` | x | x | x | x | x |
+| `src/miniblas.c/.h` | x | x | x | x | x |
 | `src/log.c/.h` | x | x | x | x | x |
 
 Notes:
@@ -407,7 +395,6 @@ Notes:
 ├── Makefile              # Build: make test, make insrcv, ...
 ├── src/                  # Core library (.c/.h)
 │   └── nav_suite.h       # Main header: INS + AHRS + baro_alt wrapper
-├── KFCore/               # Submodule: linear algebra, Kalman UDU filter
 ├── tests/                # Unit/integration tests
 ├── datasets/             # Real-world + simulated replay datasets
 ├── tools/                # Command line programs: insrcv, replay (C and Python), post-processing GUI, calibration, receiver setup, protocol
@@ -540,7 +527,7 @@ filtering, etc.) has to line up properly. A list of common mistakes:
 
 ## AI Use
 
-* The core library (`src/`) and the `KFCore` library is designed and written by a human with 20 years of experience in this field
+* The core library (`src/`, including its numerical backend from the KFCore library) is designed and written by a human with 20 years of experience in this field
 * This `README.md` is written by a human
 * The realworld datasets are collected, analyzed and tested by a human
 * The code is extended and improved by Claude Opus and Sonnet, doxygen comments are improved and added

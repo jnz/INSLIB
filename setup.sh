@@ -1,6 +1,6 @@
 #!/bin/sh
 # (c) Jan Zwiener (jan@zwiener.org)
-# One-time repo setup: init the KFCore submodule, build libINSLIB and
+# One-time repo setup: build libINSLIB and
 # create the python/.venv (PyYAML + pymavlink + editable INSLIB install).
 # POSIX shell (Linux/macOS, or git-bash/MSYS on Windows).
 #
@@ -12,11 +12,6 @@
 #   python3 tools/replay.py datasets/fog --realtime
 set -e
 cd "$(dirname "$0")"   # repo root
-
-if [ ! -f KFCore/c/kalman_udu.c ]; then
-    echo "initializing KFCore submodule..."
-    git submodule update --init --recursive
-fi
 
 sh python/setup_venv.sh
 

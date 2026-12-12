@@ -32,7 +32,7 @@ END = "<!-- STACK:END -->"
 RESULTS = ["build/stack/stack_usage.json"]
 ENTRY_POINTS = ["nav_suite_update", "ins_update", "ahrs_update", "baro_alt_update",
                 "nav_suite_init", "ins_init"]
-INPUTS = ["src", "KFCore/c", "scripts/stack_usage.cfg", "scripts/stack_usage.py"]
+INPUTS = ["src", "scripts/stack_usage.cfg", "scripts/stack_usage.py"]
 
 
 def newest_input():
@@ -73,7 +73,7 @@ def main():
         columns.append(("%s, GCC %s" % (data["machine"], version.group(0) if version else "?"),
                         data["entry_points"]))
 
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src", "KFCore",
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src",
                             "scripts/stack_usage.cfg"],
                            stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
     if dirty:
@@ -82,7 +82,7 @@ def main():
               file=sys.stderr)
 
     lines = [START,
-             "**Worst-case stack usage** in bytes, deepest call chain including KFCore "
+             "**Worst-case stack usage** in bytes, deepest call chain including the Kalman backend "
              "and the C library, from static analysis (`make stack`):",
              "",
              "| Entry point | " + " | ".join(name for name, _ in columns) + " |",

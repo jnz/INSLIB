@@ -1,6 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0] - 2026-12-12
+
+### Changed
+
+- The numerical backend (`linalg`, `miniblas`, `kalman_udu`) moved from the
+  `KFCore` git submodule into `src/`. Integrating INSLIB now means compiling
+  the `.c` files of `src/` with `-Isrc`, there is no `KFCore/` directory
+  and no extra include path anymore, and a plain `git clone` is enough.
+  The unused Takasu filter is gone. The backend's unit tests now live in
+  `tests/test_linalg.c` and run with `make test`, so `src/`'s coverage
+  figures include the backend.
+- `miniblas` takes its scalar inputs (dimensions, leading dimensions,
+  `alpha`, `beta`) as `const` pointers.
+- `scripts/fetch_ci_static_analysis.sh` vendors the cppcheck and clang-tidy
+  versions of the CI into `.tools/`, `make cppcheck`/`make clang-tidy`
+  prefer them over the ones on PATH.
+- Struct members that newer Doxygen releases report as undocumented carry
+  a Doxygen comment now.
 
 ### Added
 

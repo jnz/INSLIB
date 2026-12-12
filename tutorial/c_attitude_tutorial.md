@@ -44,9 +44,9 @@ subdirectories are required):
 | `geodetic_toolbox.c`, `geodetic_toolbox.h` | `src/` | quaternion and rotation helpers |
 | `sensor_defaults.h` | `src/` | default sensor noise values |
 | `log.h` | `src/` | logging macros, `ahrs.c` includes it |
-| `linalg.c`, `linalg.h` | `KFCore/c/` | small matrix library |
-| `kalman_udu.c`, `kalman_udu.h` | `KFCore/c/` | square-root Kalman update |
-| `miniblas.c`, `miniblas.h` | `KFCore/c/` | the few BLAS routines `linalg` needs |
+| `linalg.c`, `linalg.h` | `src/` | small matrix library |
+| `kalman_udu.c`, `kalman_udu.h` | `src/` | square-root Kalman update |
+| `miniblas.c`, `miniblas.h` | `src/` | the few BLAS routines `linalg` needs |
 
 That is 5 `.c` files and 7 `.h` files. Your own code only includes
 **`ahrs.h`**. Add `log.c` (from `src/`) if you want the optional debug
@@ -181,10 +181,10 @@ copied the files flat into one folder use `-I.` and drop the prefixes):
 
 ```sh
 cc -std=c11 -D_GNU_SOURCE -DAHRS_NO_MAG -DLOG_LEVEL=LOG_LEVEL_NONE \
-   -Isrc -IKFCore/c \
+   -Isrc \
    hello_ars.c \
    src/ahrs.c src/geodetic_toolbox.c \
-   KFCore/c/linalg.c KFCore/c/kalman_udu.c KFCore/c/miniblas.c \
+   src/linalg.c src/kalman_udu.c src/miniblas.c \
    -lm -o hello_ars
 ./hello_ars
 ```

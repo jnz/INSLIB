@@ -747,7 +747,7 @@ block-averaged from 800 Hz to 200 Hz as in REQ-VER-031.
 
 - **Status:** verified
 - **Parent:** REQ-SYS-019
-- **Verification:** Demonstration: make stack (part of make check-all) compiles src/ and KFCore with the host gcc, make stack in embedded/stm32f429 compiles the whole firmware with the target toolchain, both with -fcallgraph-info=su, and both exit non-zero on recursion, VLA/alloca, an unresolved function pointer call, a library call without a stack figure or a budget overrun, the firmware run also when main() plus nested interrupts exceed _Min_Stack_Size
+- **Verification:** Demonstration: make stack (part of make check-all) compiles src/ with the host gcc, make stack in embedded/stm32f429 compiles the whole firmware with the target toolchain, both with -fcallgraph-info=su, and both exit non-zero on recursion, VLA/alloca, an unresolved function pointer call, a library call without a stack figure or a budget overrun, the firmware run also when main() plus nested interrupts exceed _Min_Stack_Size
 
 `scripts/stack_usage.py` shall compile the given sources and compute the
 worst-case stack of every entry point as its own frame plus the largest worst
@@ -758,7 +758,7 @@ different files do not merge.
 
 It runs in two places:
 
-- `make stack` in the top level Makefile compiles `src/` and KFCore with the
+- `make stack` in the top level Makefile compiles `src/` with the
   compiler at hand (`$(CC)`, typically x86_64) and gates the public API
   functions against the x86_64 budgets in `scripts/stack_usage.cfg`. It is
   part of `make check-all` and thereby of the public CI.
@@ -1334,8 +1334,9 @@ error and still remove the blunders. The gates are observed + max(5 %,
 - **Verification:** Inspection: tests/r1_baseline/state_dump_shim.c:__wrap_nav_suite_update writes every float of the dump in C99 hex; Demonstration: tests/r1_baseline/r1.sh HEAD before a commit that must not change results, all replays reported "same"
 
 `tests/r1_baseline/r1.sh [REF]` shall build `tools/replay.c` from the
-git reference REF (default HEAD, sources taken with `git archive`
-including the KFCore commit REF pins) and from the working tree, with
+git reference REF (default HEAD, sources taken with `git archive`,
+for an older REF that still pins KFCore as a submodule including that
+commit) and from the working tree, with
 the same compiler and the Makefile's flags, and link
 `tests/r1_baseline/state_dump_shim.c` into both with
 `-Wl,--wrap=nav_suite_update`. The shim shall write, when

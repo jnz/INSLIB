@@ -5,9 +5,7 @@
         {
             "name": "INSLIB (Linux/gcc)",
             "includePath": [
-                "${workspaceFolder}/src",
-                "${workspaceFolder}/KFCore/c",
-                "${workspaceFolder}/KFCore/tests"
+                "${workspaceFolder}/src"
             ],
             "defines": ["_GNU_SOURCE"],
             "compilerPath": "/usr/bin/gcc",
@@ -22,9 +20,7 @@
             // MinGW-w64 / MSYS2 install without hardcoding a location.
             "name": "INSLIB (Windows/MinGW)",
             "includePath": [
-                "${workspaceFolder}/src",
-                "${workspaceFolder}/KFCore/c",
-                "${workspaceFolder}/KFCore/tests"
+                "${workspaceFolder}/src"
             ],
             "defines": ["_GNU_SOURCE", "_WIN32"],
             "compilerPath": "gcc",

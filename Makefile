@@ -1,7 +1,6 @@
 # Makefile for INSLIB
 #
-# Builds/runs the sanity + integration tests against the KFCore
-# submodule (KFCore/c/*.c).
+# Builds/runs the sanity + integration tests of the library in src/.
 #
 # Cross-platform: detects Windows vs. POSIX (Linux/macOS) and picks the
 # right executable suffix, run prefix and clean command automatically.
@@ -19,8 +18,8 @@
 #   make reqs          check the requirements database (requirements/)
 #   make format        apply clang-format (style: .clang-format) to all
 #                      project C sources (src/, tests/, datasets/,
-#                      python/csrc/ -- not the KFCore submodule, not
-#                      the generated src/wmm_*.h tables)
+#                      python/csrc/ -- not the generated src/wmm_*.h
+#                      tables)
 #   make format-check  same file set, but only verify: exits non-zero if
 #                      anything is not clang-format clean (CI gate)
 #   make cppcheck      static analysis (cppcheck) over the same file set,
@@ -33,9 +32,8 @@
 #   make readme-stack  refresh readme.md's stack usage block from the JSON
 #                      of `make stack` (release process step 4)
 #   make coverage     (Linux only) build with gcov instrumentation, run
-#                      every host test binary (incl. KFCore's own
-#                      KFCore/tests/test.c and the firmware config/UBX
-#                      tests, so embedded/stm32f429 shows up in the
+#                      every host test binary (incl. the firmware
+#                      config/UBX tests, so embedded/stm32f429 shows up in the
 #                      report too) and render an lcov HTML report
 #   make check-all     (POSIX) run everything above that's a quality gate
 #                      (test, reqs, format-check, cppcheck, clang-tidy,
@@ -100,8 +98,8 @@ CFLAGS   := -Wall -Wextra -std=c11 -D_GNU_SOURCE -g \
             -Wduplicated-cond -Wduplicated-branches -Wlogical-op \
             -Wbad-function-cast -Wswitch-enum
 
-# KFCore's Kalman backend dimensions its scratch matrices from these two
-# compile-time limits, which default to 32 each (KFCore/c/kalman_udu.c).
+# The Kalman backend dimensions its scratch matrices from these two
+# compile-time limits, which default to 32 each (src/kalman_udu.c).
 # INSLIB's largest filter is the 18-state INS, whose process noise input
 # matrix G has 12 + 18 - 6 = 24 columns (INS_NOISE_COLS_MAX), so the
 # defaults leave several kB of stack unused on every predict step. src/ins.c
@@ -111,27 +109,20 @@ KFCORE_LIMITS := -DKALMAN_MAX_STATE_SIZE=18 -DKALMAN_MAX_NOISE_SIZE=24
 CFLAGS   += $(KFCORE_LIMITS)
 
 HARNESS_CFLAGS := $(CFLAGS) -Wno-double-promotion
-INCLUDES := -Isrc -IKFCore/c -IKFCore/c/navigation_tools -IKFCore/tests
+INCLUDES := -Isrc
 LDLIBS   := -lm
 
 NAV_SRC          := src/ins.c src/geodetic_toolbox.c src/magnetic_model.c src/log.c
 MATH_SRC         := src/geodetic_toolbox.c src/magnetic_model.c
 SUITE_SRC        := src/ins.c src/geodetic_toolbox.c src/magnetic_model.c src/ahrs.c src/baro_alt.c src/nav_suite.c src/log.c
-KFCORE_SRC       := KFCore/c/linalg.c KFCore/c/kalman_udu.c KFCore/c/miniblas.c
+# Numerical backend (matrix helpers, BLAS subset, UDU filter), taken over
+# from the KFCore library.
+KFCORE_SRC       := src/linalg.c src/kalman_udu.c src/miniblas.c
 # Roll/pitch-only attitude filter (ahrs.c built with AHRS_NO_MAG): everything
 # it needs, and deliberately no magnetic_model.c.
 AHRS_NOMAG_SRC   := src/ahrs.c src/geodetic_toolbox.c
 AHRS_NOMAG_FLAGS := -DAHRS_NO_MAG
-KFCORE_SRC_MATH  := KFCore/c/linalg.c KFCore/c/miniblas.c
-
-# KFCore is a git submodule: a plain `git clone` (without --recursive)
-# leaves it as an empty directory. Every target below lists a KFCore file
-# as a prerequisite, so this rule fires automatically the first time one
-# of them is actually needed, instead of everyone hitting the same
-# confusing "No rule to make target 'KFCore/c/linalg.c'" on a fresh clone.
-KFCore/c/linalg.c:
-	@echo "KFCore submodule not initialized, running git submodule update --init --recursive ..."
-	git submodule update --init --recursive
+KFCORE_SRC_MATH  := src/linalg.c src/miniblas.c
 
 # Every binary is built in one compiler invocation from the .c files
 # above, so make has no object files from which to notice a changed
@@ -139,12 +130,13 @@ KFCore/c/linalg.c:
 # sensor_defaults.h, a struct field) leaves a STALE test binary that
 # still passes -- silently reporting a green run for code that was never
 # compiled. Listed as an order-independent prerequisite on every target.
-NAV_HDR          := $(wildcard src/*.h) $(wildcard KFCore/c/*.h)
-# KFCore's own unit tests (KFCore/tests/test.c), exercising KFCore/c
-# directly, added to `make coverage` only (see COV_TEST_KFCORE below).
-KFCORE_TEST_SRC  := KFCore/c/linalg.c KFCore/c/miniblas.c KFCore/c/kalman_udu.c \
-                     KFCore/c/kalman_takasu.c KFCore/tests/test.c \
-                     tests/kfcore_benchmark_stub.c
+NAV_HDR          := $(wildcard src/*.h)
+# Unit tests of the numerical backend. They exercise it beyond what the
+# filters need (15 states with 27 noise columns), so they are built
+# against the backend's own default scratch sizes: the -U drops
+# $(KFCORE_LIMITS) again and wins because it comes later on the command line.
+LINALG_TEST_SRC  := $(KFCORE_SRC) tests/test_linalg.c
+LINALG_TEST_FLAGS := -UKALMAN_MAX_STATE_SIZE -UKALMAN_MAX_NOISE_SIZE
 
 # Firmware configuration store, sensor calibration and config protocol
 # (embedded/stm32f429). Everything platform specific in them sits behind
@@ -180,6 +172,7 @@ FW_CAM_TEST := embedded/tests/test_camsync.c
 
 TEST_CORE := $(BUILD_DIR)/test_core$(EXE)
 TEST_MATH := $(BUILD_DIR)/test_math$(EXE)
+TEST_LINALG := $(BUILD_DIR)/test_linalg$(EXE)
 TEST_AHRS := $(BUILD_DIR)/test_ahrs$(EXE)
 TEST_AHRS_NOMAG := $(BUILD_DIR)/test_ahrs_nomag$(EXE)
 TEST_BARO := $(BUILD_DIR)/test_baro$(EXE)
@@ -238,8 +231,8 @@ ifneq (1,$(words $(shell gcc -dumpmachine 2>&1)))
 # without a compiler, so only abort for these (no goal at all means the
 # default target, which builds).
 CC_GOALS := all test test-asan check-all coverage readme-coverage \
-            $(TEST_CORE) $(TEST_MATH) $(TEST_AHRS) $(TEST_AHRS_NOMAG) $(TEST_BARO) $(TEST_LOG) \
-            test_core test_math test_ahrs test_ahrs_nomag test_baro test_log \
+            $(TEST_CORE) $(TEST_MATH) $(TEST_LINALG) $(TEST_AHRS) $(TEST_AHRS_NOMAG) $(TEST_BARO) \
+            $(TEST_LOG) test_core test_math test_linalg test_ahrs test_ahrs_nomag test_baro test_log \
             $(REPLAY) replay $(INSRCV) insrcv \
             pylib pytest datasets datasets-fog datasets-kfgins datasets-kfgins-faults \
             datasets-tunnel datasets-tunnel-nhc datasets-tunnel-odometry \
@@ -301,6 +294,7 @@ endif
 # .vscode/tasks.json labels) for the $(EXE)-suffixed real targets above.
 test_core: $(TEST_CORE)
 test_math: $(TEST_MATH)
+test_linalg: $(TEST_LINALG)
 test_ahrs: $(TEST_AHRS)
 test_ahrs_nomag: $(TEST_AHRS_NOMAG)
 test_baro: $(TEST_BARO)
@@ -328,7 +322,7 @@ replay:    $(REPLAY)
 TEST_LOG_LEVEL_CFLAGS := -DLOG_LEVEL=LOG_LEVEL_NONE
 TEST_LOG_INFO_CFLAGS  := -DLOG_LEVEL=LOG_LEVEL_INFO
 
-all: $(TEST_CORE) $(TEST_MATH) $(TEST_AHRS) $(TEST_AHRS_NOMAG) $(TEST_BARO) $(TEST_LOG) \
+all: $(TEST_CORE) $(TEST_MATH) $(TEST_LINALG) $(TEST_AHRS) $(TEST_AHRS_NOMAG) $(TEST_BARO) $(TEST_LOG) \
      $(TEST_YAML) $(ALL_TEST_CFG)
 
 $(TEST_CORE): $(NAV_SRC) $(KFCORE_SRC) tests/test_ins_core.c $(NAV_HDR) | $(BUILD_DIR)
@@ -336,6 +330,9 @@ $(TEST_CORE): $(NAV_SRC) $(KFCORE_SRC) tests/test_ins_core.c $(NAV_HDR) | $(BUIL
 
 $(TEST_MATH): $(MATH_SRC) $(KFCORE_SRC_MATH) tests/test_ins_math.c $(NAV_HDR) | $(BUILD_DIR)
 	$(CC) $(HARNESS_CFLAGS) $(INCLUDES) $(filter %.c,$^) $(LDLIBS) -o $@
+
+$(TEST_LINALG): $(LINALG_TEST_SRC) $(NAV_HDR) | $(BUILD_DIR)
+	$(CC) $(HARNESS_CFLAGS) $(LINALG_TEST_FLAGS) $(INCLUDES) $(filter %.c,$^) $(LDLIBS) -o $@
 
 $(TEST_AHRS): $(SUITE_SRC) $(KFCORE_SRC) tests/test_ahrs.c tests/test_imu_dither.h $(NAV_HDR) | $(BUILD_DIR)
 	$(CC) $(HARNESS_CFLAGS) $(TEST_LOG_LEVEL_CFLAGS) $(INCLUDES) $(filter %.c,$^) $(LDLIBS) -o $@
@@ -372,6 +369,7 @@ $(TEST_CAM): $(FW_CAM_SRC) $(FW_CAM_TEST) $(FW_HDR) | $(BUILD_DIR)
 test: all
 	$(RUN)$(TEST_CORE)
 	$(RUN)$(TEST_MATH)
+	$(RUN)$(TEST_LINALG)
 	$(RUN)$(TEST_AHRS)
 	$(RUN)$(TEST_AHRS_NOMAG)
 	$(RUN)$(TEST_BARO)
@@ -403,6 +401,7 @@ else
 test-asan: | $(BUILD_DIR)
 	$(CC) $(HARNESS_CFLAGS) $(TEST_LOG_LEVEL_CFLAGS) $(SAN_FLAGS) $(INCLUDES) $(NAV_SRC) $(KFCORE_SRC) tests/test_ins_core.c $(LDLIBS) -o $(BUILD_DIR)/test_core_asan
 	$(CC) $(HARNESS_CFLAGS) $(SAN_FLAGS) $(INCLUDES) $(MATH_SRC) $(KFCORE_SRC_MATH) tests/test_ins_math.c $(LDLIBS) -o $(BUILD_DIR)/test_math_asan
+	$(CC) $(HARNESS_CFLAGS) $(LINALG_TEST_FLAGS) $(SAN_FLAGS) $(INCLUDES) $(LINALG_TEST_SRC) $(LDLIBS) -o $(BUILD_DIR)/test_linalg_asan
 	$(CC) $(HARNESS_CFLAGS) $(TEST_LOG_LEVEL_CFLAGS) $(SAN_FLAGS) $(INCLUDES) $(SUITE_SRC) $(KFCORE_SRC) tests/test_ahrs.c $(LDLIBS) -o $(BUILD_DIR)/test_ahrs_asan
 	$(CC) $(HARNESS_CFLAGS) $(TEST_LOG_LEVEL_CFLAGS) $(AHRS_NOMAG_FLAGS) $(SAN_FLAGS) $(INCLUDES) $(AHRS_NOMAG_SRC) $(KFCORE_SRC) tests/test_ahrs_nomag.c $(LDLIBS) -o $(BUILD_DIR)/test_ahrs_nomag_asan
 	$(CC) $(HARNESS_CFLAGS) $(TEST_LOG_LEVEL_CFLAGS) $(SAN_FLAGS) $(INCLUDES) $(SUITE_SRC) $(KFCORE_SRC) tests/test_baro.c $(LDLIBS) -o $(BUILD_DIR)/test_baro_asan
@@ -415,6 +414,7 @@ ifneq ($(HAVE_EMBEDDED),)
 endif
 	./$(BUILD_DIR)/test_core_asan
 	./$(BUILD_DIR)/test_math_asan
+	./$(BUILD_DIR)/test_linalg_asan
 	./$(BUILD_DIR)/test_ahrs_asan
 	./$(BUILD_DIR)/test_ahrs_nomag_asan
 	./$(BUILD_DIR)/test_baro_asan
@@ -472,8 +472,7 @@ else
 endif
 
 # --- Code formatting (clang-format, style rules in .clang-format) ------------
-# Covers all C sources we own; excludes the KFCore submodule
-# (never edited here) and the generated WMM lookup tables (make wmm
+# Covers all C sources we own; excludes the generated WMM lookup tables (make wmm
 # rewrites them, so formatting would just churn).
 #
 # clang-format's verdict depends on its exact version, which
@@ -498,17 +497,24 @@ format-check:
 
 # --- Static analysis (cppcheck) -----------------------------------------------
 # Production code only (src/, datasets/, python/csrc/ - not tests/, not
-# the KFCore submodule, not the generated WMM tables, narrower
+# the generated WMM tables, narrower
 # than `format`'s file set, which does cover tests/). Catches bug classes
 # -Wall -Wextra don't (NULL derefs, dead stores, suspicious patterns) -
 # complements, doesn't replace, the compiler warnings.
 # Not part of `make test` (like test-asan): run on demand or in CI.
 # False positives get an inline `// cppcheck-suppress <id>` right above
 # the flagged line (see src/ahrs.c) rather than a blanket --suppress.
-CPPCHECK     := cppcheck
+#
+# Like clang-format, the verdict depends on the exact version. CI uses
+# ubuntu-22.04's cppcheck 2.7, scripts/fetch_ci_static_analysis.sh vendors
+# that same version into .tools/, and if it is there it wins over the one
+# on PATH, so `make cppcheck` agrees with CI on a newer distribution too.
+CPPCHECK_VENDORED := .tools/cppcheck/cppcheck
+CPPCHECK     := $(if $(wildcard $(CPPCHECK_VENDORED)),$(CPPCHECK_VENDORED),cppcheck)
 CPPCHECK_SRC := $(filter-out tests/%, $(filter %.c, $(FORMAT_SRC)))
 
 cppcheck:
+	@echo "using $$($(CPPCHECK) --version)"
 	$(CPPCHECK) --enable=warning,style,performance,portability \
 	            --std=c11 --language=c --inline-suppr --error-exitcode=1 \
 	            --suppress=missingIncludeSystem \
@@ -520,9 +526,21 @@ cppcheck:
 # header-filter live in .clang-tidy (auto-discovered) rather than on the
 # command line. Different bug classes than cppcheck (deeper dataflow via
 # clang's static analyzer), not part of `make test`, run on demand or in CI.
+#
+# Version pinning as for cppcheck above: ubuntu-22.04's clang-tidy 14 in
+# CI, the same major release from scripts/fetch_ci_static_analysis.sh in
+# .tools/ when present. That copy ships without the compiler builtin
+# headers (stddef.h, stdbool.h), so it gets the host compiler's.
+CLANG_TIDY_VENDORED := .tools/clang-tidy/clang_tidy/data/bin/clang-tidy
+ifneq ($(wildcard $(CLANG_TIDY_VENDORED)),)
+CLANG_TIDY := $(CLANG_TIDY_VENDORED) \
+              --extra-arg=-isystem$(shell $(CC) -print-file-name=include)
+else
 CLANG_TIDY := clang-tidy
+endif
 
 clang-tidy:
+	@echo "using clang-tidy $$($(firstword $(CLANG_TIDY)) --version | sed -n 's/.*version //p')"
 	$(CLANG_TIDY) $(CPPCHECK_SRC) -- -std=c11 -D_GNU_SOURCE $(INCLUDES)
 
 # --- Documentation (see doc/) -------------------------------------------------
@@ -836,11 +854,11 @@ endif
 
 COV_DIR    := coverage
 COV_OBJDIR := $(COV_DIR)/obj
-# KFCore's own tests build the same KFCore/c sources as the INSLIB tests,
-# but with different flags (see $(COV_KFCORE_OBJ) below), so they need
-# their own object tree -- a shared object would silently take whichever
-# flags make happened to build it with first.
-COV_KFCORE_OBJDIR := $(COV_DIR)/obj-kfcore
+# The backend tests build the same backend sources as the filter tests,
+# but with different flags ($(LINALG_TEST_FLAGS)), so they need their own
+# object tree -- a shared object would silently take whichever flags make
+# happened to build it with first.
+COV_LINALG_OBJDIR := $(COV_DIR)/obj-linalg
 # -MMD -MP: per-object header dependency files (coverage/obj/**/*.d, included
 # below), so a changed header invalidates every coverage .o that included it.
 # The full INFO ceiling is pinned so the LOG_* call sites stay compiled in
@@ -884,7 +902,7 @@ COV_TEST_AHRS   := $(COV_DIR)/test_ahrs
 COV_TEST_BARO   := $(COV_DIR)/test_baro
 COV_TEST_LOG    := $(COV_DIR)/test_log
 COV_TEST_CFG    := $(COV_DIR)/test_cfg
-COV_TEST_KFCORE := $(COV_DIR)/test_kfcore
+COV_TEST_LINALG := $(COV_DIR)/test_linalg
 
 # See HAVE_EMBEDDED above: coverage for test_cfg needs embedded/, which is
 # internal-only and absent in the public repo/CI.
@@ -904,36 +922,27 @@ COV_BARO_OBJ   := $(addprefix $(COV_OBJDIR)/,$(SUITE_SRC:.c=.o) $(KFCORE_SRC:.c=
                                              tests/test_baro.o)
 COV_LOG_OBJ    := $(addprefix $(COV_OBJDIR)/,src/log.o tests/test_log.o)
 COV_CFG_OBJ    := $(addprefix $(COV_OBJDIR)/,$(FW_CFG_SRC:.c=.o) tests/test_cfg.o)
-COV_KFCORE_OBJ := $(addprefix $(COV_KFCORE_OBJDIR)/,$(KFCORE_TEST_SRC:.c=.o))
+COV_LINALG_OBJ := $(addprefix $(COV_LINALG_OBJDIR)/,$(LINALG_TEST_SRC:.c=.o))
 
 # Pull in the per-object dependency files -MMD -MP generates next to each
 # .o (same name, .d suffix). -include: silently ignored when a .d does not
 # exist yet (first build), unlike include.
 COV_DEPS := $(COV_CORE_OBJ:.o=.d) $(COV_MATH_OBJ:.o=.d) $(COV_AHRS_OBJ:.o=.d) \
             $(COV_BARO_OBJ:.o=.d) $(COV_LOG_OBJ:.o=.d) $(COV_CFG_OBJ:.o=.d) \
-            $(COV_KFCORE_OBJ:.o=.d)
+            $(COV_LINALG_OBJ:.o=.d)
 -include $(COV_DEPS)
 
 # The firmware config store builds against embedded/stm32f429/Core/Inc,
 # not against src/ - see $(TEST_CFG).
 $(COV_CFG_OBJ): INCLUDES := $(FW_INCLUDES)
 
-# KFCore/c/kalman_takasu.c and KFCore/tests/test.c is submodule code.
-# Relax flags for this coverage-only build instead of fixing upstream code.
-# The -U also drops $(KFCORE_LIMITS): KFCore's own tests exercise the backend
-# beyond what INSLIB's filters need (15 states with 27 noise columns), so
-# they run against KFCore's larger defaults. The -U wins over the -D because
-# it comes later on the command line.
-$(COV_KFCORE_OBJ): COV_CFLAGS += -Wno-missing-prototypes -Wno-sign-conversion \
-                                 -Wno-conversion -Wno-float-conversion \
-                                 -Wno-unused-parameter -Wno-format-nonliteral \
-                                 -UKALMAN_MAX_STATE_SIZE -UKALMAN_MAX_NOISE_SIZE
+$(COV_LINALG_OBJ): COV_CFLAGS += $(LINALG_TEST_FLAGS)
 
 $(COV_OBJDIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(COV_CFLAGS) $(INCLUDES) -c $< -o $@
 
-$(COV_KFCORE_OBJDIR)/%.o: %.c
+$(COV_LINALG_OBJDIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(COV_CFLAGS) $(INCLUDES) -c $< -o $@
 
@@ -959,7 +968,7 @@ $(COV_TEST_LOG): $(COV_LOG_OBJ)
 $(COV_TEST_CFG): $(COV_CFG_OBJ)
 	$(CC) $(COV_CFLAGS) $^ $(LDLIBS) -o $@
 
-$(COV_TEST_KFCORE): $(COV_KFCORE_OBJ)
+$(COV_TEST_LINALG): $(COV_LINALG_OBJ)
 	$(CC) $(COV_CFLAGS) $^ $(LDLIBS) -o $@
 
 ifeq ($(OS),Windows_NT)
@@ -967,11 +976,11 @@ coverage coverage-clean:
 	@echo "make coverage is Linux-only (needs gcov/lcov/genhtml)." && exit 1
 else
 coverage: $(COV_TEST_CORE) $(COV_TEST_MATH) $(COV_TEST_AHRS) $(COV_TEST_BARO) \
-          $(COV_TEST_LOG) $(COV_ALL_TEST_CFG) $(COV_TEST_KFCORE)
+          $(COV_TEST_LOG) $(COV_ALL_TEST_CFG) $(COV_TEST_LINALG)
 	@# Drop coverage artifacts of renamed/deleted sources: their stale
 	@# .gcno/.gcda would otherwise feed lcov/genhtml dead source paths
 	@# ("genhtml: ERROR: cannot read ...").
-	@for d in $(COV_OBJDIR) $(COV_KFCORE_OBJDIR); do \
+	@for d in $(COV_OBJDIR) $(COV_LINALG_OBJDIR); do \
 	    find "$$d" -name '*.gcno' | while read -r g; do \
 	        rel=$${g#$$d/}; \
 	        test -f "$${rel%.gcno}.c" || \
@@ -988,24 +997,22 @@ ifneq ($(HAVE_EMBEDDED),)
 else
 	@echo "test_cfg coverage: skipped, embedded/ not present (public repo)"
 endif
-	./$(COV_TEST_KFCORE)
-	lcov --capture --directory $(COV_OBJDIR) --directory $(COV_KFCORE_OBJDIR) \
+	./$(COV_TEST_LINALG)
+	lcov --capture --directory $(COV_OBJDIR) --directory $(COV_LINALG_OBJDIR) \
 	     --output-file $(COV_DIR)/coverage.info \
 	     $(LCOV_BRANCH_RC) $(LCOV_MCDC)
 	@# Exclude test/benchmark harness sources themselves, no coverage.
 	lcov --remove $(COV_DIR)/coverage.info '/usr/*' '*/tests/*' \
-	     '*/kalman_takasu.c' \
 	     --ignore-errors unused \
 	     --output-file $(COV_DIR)/coverage.info $(LCOV_BRANCH_RC) $(LCOV_MCDC)
 	genhtml $(COV_DIR)/coverage.info --output-directory $(COV_DIR)/html \
 	        --branch-coverage $(LCOV_MCDC)
 	@echo "Coverage report: $(COV_DIR)/html/index.html"
 	@# Core library only (src/): the >90% coverage claim (readme.md) is
-	@# about the released library, not KFCore/ (separately versioned
-	@# submodule) or embedded/ (reference board firmware, not part of the
-	@# public release) - both drag the combined number above from the
-	@# genhtml summary. Report src/ on its own so the two don't get
-	@# conflated.
+	@# about the released library, not embedded/ (reference board
+	@# firmware, not part of the public release), which drags the combined
+	@# number above from the genhtml summary. Report src/ on its own so
+	@# the two don't get conflated.
 	lcov --extract $(COV_DIR)/coverage.info '*/src/*.c' \
 	     --ignore-errors unused \
 	     --output-file $(COV_DIR)/coverage-core.info $(LCOV_BRANCH_RC) $(LCOV_MCDC)

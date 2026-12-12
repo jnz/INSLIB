@@ -25,8 +25,8 @@ A minimal reproducing input file is helpful.
 
 ## Scope
 
-The core library (`src/`, `KFCore/`) is the security-relevant surface: it has
-no third-party dependencies other than the `KFCore` submodule (see `sbom.cdx.json`).
+The core library (`src/`) is the security-relevant surface: it has no
+third-party dependencies (see `sbom.cdx.json`).
 The Python tooling under `python/` and `tools/` is developer/post-processing
 tooling, not part of the embedded deliverable.
 

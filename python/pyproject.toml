@@ -1,7 +1,7 @@
 # Packaging metadata for the INSLIB Python binding (PyPI: pip install inslib,
 # the import name stays INSLIB). setup.py compiles the C library into the
 # package, so both a wheel build and an editable install need a C compiler
-# and the full repository checkout (the sources come from src/ and KFCore/):
+# and the full repository checkout (the sources come from src/):
 #     pip install -e python/            # development, library built in place
 #     python -m build --wheel python/   # one py3-none-<platform> wheel
 # The release wheels for Linux/Windows/macOS come from cibuildwheel in

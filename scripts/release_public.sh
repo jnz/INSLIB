@@ -29,10 +29,13 @@
 #
 # Run it on the gcc >= 14.2 / lcov >= 2 machine that produced the
 # coverage block, the whole release then happens on one box. Its
-# cppcheck/clang-tidy/doxygen are newer than the Ubuntu 22.04 versions
-# .github/workflows/ci.yml pins, so a finding only the older versions
-# report slips through here. The public CI run on main catches it, which
-# is why the tag waits for that run as well.
+# cppcheck and clang-tidy match the Ubuntu 22.04 versions
+# .github/workflows/ci.yml uses once scripts/fetch_ci_static_analysis.sh
+# vendored them into .tools/ (rsync copies .tools/ into the export, its
+# .gitignore keeps it out of the commit). Doxygen and gcc still come from
+# this machine, so a finding only the older versions report slips through
+# here. The public CI run on main catches it, which is why the tag waits
+# for that run as well.
 #
 # On an older toolchain the coverage check cannot run (no MC/DC) and
 # aborts with instructions. INSLIB_COVERAGE_VERIFIED_ELSEWHERE=1 skips it
@@ -149,6 +152,19 @@ else
     echo "note: no previous export recorded, this looks like the first release."
 fi
 
+# The numerical backend used to be the KFCore git submodule and now lives
+# in src/. Public clones exported before that still carry the submodule:
+# drop the gitlink, its checkout and .gitmodules, which rsync alone cannot
+# do (it knows nothing about submodules). A no-op on every later export.
+if [[ "$(git -C "$PUBLIC_REPO_PATH" ls-files -s -- KFCore | cut -c1-6)" == "160000" ]]; then
+    echo "Removing the KFCore submodule from the export ..."
+    git -C "$PUBLIC_REPO_PATH" rm -q --cached KFCore
+    rm -rf "${PUBLIC_REPO_PATH:?}/KFCore"
+    if [[ -f "$PUBLIC_REPO_PATH/.gitmodules" ]]; then
+        git -C "$PUBLIC_REPO_PATH" rm -q -f .gitmodules
+    fi
+fi
+
 echo "Syncing $PRIVATE_ROOT -> $PUBLIC_REPO_PATH ..."
 rsync -a --delete \
     --exclude-from="$EXCLUDE_FILE" \
@@ -156,52 +172,19 @@ rsync -a --delete \
     "$PRIVATE_ROOT"/ "$PUBLIC_REPO_PATH"/
 
 # Sanity check: nothing private-only leaked through despite the exclude list.
-if find "$PUBLIC_REPO_PATH" -iname '*embedded*' -not -path '*/.git/*' | grep -q .; then
+# .tools/ is skipped: it holds the vendored CI toolchain (cppcheck ships an
+# embedded_sql.cfg), is gitignored and never part of a commit.
+if find "$PUBLIC_REPO_PATH" -iname '*embedded*' -not -path '*/.git/*' \
+        -not -path "$PUBLIC_REPO_PATH/.tools/*" | grep -q .; then
     echo "error: a path matching 'embedded' is present in the export, aborting" >&2
     echo "review $EXCLUDE_FILE before retrying" >&2
     exit 1
 fi
 
-# KFCore is excluded from the rsync above (see public_export.exclude) so it
-# can be wired up as a real git submodule instead of plain copied files.
-# `git submodule add` only runs on the very first export, but the pin has
-# to be re-synced on every export: rsync cannot do it (it skips KFCore)
-# and nothing else would, so the public repo would keep shipping whatever
-# KFCore commit the previous release left behind, while sbom.cdx.json and
-# the changelog describe the current one.
-KFCORE_SHA="$(git -C "$PRIVATE_ROOT" rev-parse HEAD:KFCore)"
-
-if [[ ! -d "$PUBLIC_REPO_PATH/KFCore" ]]; then
-    echo "Adding KFCore as a git submodule ..."
-    ( cd "$PUBLIC_REPO_PATH" && git submodule add https://github.com/jnz/KFCore.git KFCore )
-fi
-
-PUBLIC_KFCORE_SHA="$(git -C "$PUBLIC_REPO_PATH/KFCore" rev-parse HEAD)"
-if [[ "$PUBLIC_KFCORE_SHA" != "$KFCORE_SHA" ]]; then
-    echo "Updating the KFCore pin in the export:"
-    echo "  $PUBLIC_KFCORE_SHA (public) -> $KFCORE_SHA (private)"
-    ( cd "$PUBLIC_REPO_PATH/KFCore" && git fetch --quiet origin \
-      && git checkout --quiet --detach "$KFCORE_SHA" )
-    if [[ "$(git -C "$PUBLIC_REPO_PATH/KFCore" rev-parse HEAD)" != "$KFCORE_SHA" ]]; then
-        echo "error: could not check out KFCore $KFCORE_SHA in the export" >&2
-        exit 1
-    fi
-fi
-
-# sbom.cdx.json names the KFCore commit this release ships (release process
-# step 2). It is hand-edited, so cross-check it against the actual pin
-# instead of letting the two drift apart unnoticed.
-if ! grep -q "$KFCORE_SHA" "$PRIVATE_ROOT/sbom.cdx.json"; then
-    echo "error: sbom.cdx.json does not mention the pinned KFCore commit" >&2
-    echo "  submodule pin: $KFCORE_SHA" >&2
-    echo "  update sbom.cdx.json (release process step 2), commit, re-tag." >&2
-    exit 1
-fi
-
 echo "Running make check-all on the exported tree ..."
-# With this machine's cppcheck/clang-tidy/doxygen, not the versions
-# .github/workflows/ci.yml pins. The public CI run on main is the gate
-# for those (see the header).
+# cppcheck/clang-tidy as in CI when vendored in .tools/, doxygen and gcc
+# from this machine. The public CI run on main is the gate for those (see
+# the header).
 if ! (cd "$PUBLIC_REPO_PATH" && make check-all); then
     echo "error: check-all failed on the exported tree, release aborted" >&2
     echo "the working tree in $PUBLIC_REPO_PATH is left as-is for inspection" >&2

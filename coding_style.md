@@ -40,6 +40,9 @@
    `scripts/fetch_ci_clang_format.sh` pins one version and CI runs it. Run
    it once to vendor the same copy into `.tools/` - `make format`/
    `format-check` pick it up automatically when present.
+   `scripts/fetch_ci_static_analysis.sh` does the same for the cppcheck and
+   clang-tidy versions of CI (Ubuntu 22.04), which `make cppcheck`/
+   `make clang-tidy` then prefer over the ones on PATH.
 
 ## 4. Documentation (Doxygen)
 

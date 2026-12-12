@@ -164,10 +164,10 @@ alongside your project. From the repository root:
 
 ```sh
 cc -std=c11 -D_GNU_SOURCE \
-   -Isrc -IKFCore/c -IKFCore/c/navigation_tools \
+   -Isrc \
    hello_ins.c \
    src/ins.c src/log.c src/geodetic_toolbox.c src/magnetic_model.c \
-   KFCore/c/linalg.c KFCore/c/kalman_udu.c KFCore/c/miniblas.c \
+   src/linalg.c src/kalman_udu.c src/miniblas.c \
    -lm -o hello_ins
 ./hello_ins
 ```

@@ -434,3 +434,25 @@ bias stability of any gyroscope these filters run on. The double sine,
 cosine and square root this replaced sat in the strapdown step
 (REQ-NAV-020), i.e. once per IMU sample, and on a target without a
 double-precision FPU they were the most expensive operation there.
+
+## REQ-SYS-023 — Self-contained numerical backend
+
+- **Status:** verified
+- **Parent:** REQ-SYS-008
+- **Verification:** Test: tests/test_linalg.c:scenario_matmul; Test: tests/test_linalg.c:scenario_cholesky; Test: tests/test_linalg.c:scenario_trisolveright; Test: tests/test_linalg.c:scenario_udu_factorization; Test: tests/test_linalg.c:scenario_matmulsym_rankupdate; Test: tests/test_linalg.c:scenario_udu_rejects_invalid; Test: tests/test_linalg.c:scenario_kalman_udu_update; Test: tests/test_linalg.c:scenario_decorrelate; Test: tests/test_linalg.c:scenario_kalman_udu_robust; Test: tests/test_linalg.c:scenario_kalman_udu_predict; Test: tests/test_linalg.c:scenario_kalman_udu_predict_noise_columns; Test: tests/test_linalg.c:scenario_strsm; Test: tests/test_linalg.c:scenario_sgemm; Test: tests/test_linalg.c:scenario_ssyrk; Test: tests/test_linalg.c:scenario_ssymm; Test: tests/test_linalg.c:scenario_strmm
+
+The matrix helpers (linalg), the BLAS subset they build on (miniblas)
+and the UDU Kalman routines (kalman_udu: Bierman measurement update,
+measurement decorrelation, Thornton time update) shall be plain source
+files in src/, so that a user integrates the whole library by compiling
+the .c files of src/ with src/ on the include path, without a second
+repository, submodule or include directory. They shall be verified by
+their own unit tests against hand-checked or independently computed
+reference values, including every side/uplo/transpose/diag variant and
+every invalid parameter code of the BLAS subset, and the Thornton update
+with more noise inputs than states.
+
+Rationale: the filters only exercise the backend with the few flag
+combinations and dimensions they need, so the filter tests alone leave
+most of its branches unverified. The backend was the separately
+maintained KFCore library before, pulled in as a git submodule.

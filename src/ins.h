@@ -1278,8 +1278,8 @@ typedef struct
             fix-quality gates must keep grading the reported value. Only
             meaningful while active is true. */
         float gnss_pos_Qll_fuse[3 * 3];
-        float gnss_vel_Qll_fuse[3 * 3];
-        float gnss_pos_vel_Qll_fuse[3 * 3];
+        float gnss_vel_Qll_fuse[3 * 3]; /**< velocity covariance as fused, see gnss_pos_Qll_fuse */
+        float gnss_pos_vel_Qll_fuse[3 * 3]; /**< position/velocity cross-covariance as fused */
 
         bool active;           /**< ins_correct_step() has work to do (history/health) */
         bool run_fusion;       /**< also run the ins_fuse_* calls (== no time jump) */
@@ -1430,7 +1430,7 @@ typedef struct
        source can never inherit one. */
     struct
     {
-        bool  valid;
+        bool  valid;                /**< biases have been latched by a re-arm */
         float acc_bias[3];          /**< [m/s^2] as of the exit epoch */
         float gyr_bias[3];          /**< [rad/s] as of the exit epoch */
         float mag_bias[3];          /**< [uT] as of the exit epoch, 18-state only */
@@ -1446,7 +1446,7 @@ typedef struct
        outage; the absolute solution is anchored to the bootstrap fix. */
     struct
     {
-        bool   valid;
+        bool   valid;         /**< an origin has been latched by a re-arm */
         double origin_llh[3]; /**< [rad, rad, m] the origin of the exiting
                                    instance */
         float pos_local[3];   /**< [m] where the exiting instance last thought
@@ -1618,7 +1618,7 @@ typedef struct
         bool gnss_delay_logged;                    /**< true once the one-shot
                                                         "first GNSS delay seen" info
                                                         has been printed */
-    } log_state;
+    } log_state; /**< logging-only bookkeeping, never read by the filter */
 
     /* History ring buffer (for delayed measurement fusion) */
     ins_history_item_t history[INS_HISTORY_ITEMS_MAX]; /**< ring buffer, newest

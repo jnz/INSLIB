@@ -7,7 +7,7 @@
  * this is a plain (full-state) linear Kalman filter: the model is linear, so no
  * error-state formulation is needed. The covariance is still kept as a UDU
  * factorisation and propagated/updated with the Thornton/Bierman routines from
- * KFCore (kalman_udu.h), the same backend as the other filters.
+ * kalman_udu.h, the same backend as the other filters.
  *
  * Prediction runs at the IMU rate (a 3-state UDU predict is cheap and the state
  * propagation has to run per sample anyway). The barometer fusion is

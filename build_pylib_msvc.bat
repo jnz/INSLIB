@@ -33,8 +33,8 @@ call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat" >nul
 if errorlevel 1 ( echo ERROR: vcvars64.bat failed & goto :fail )
 
 rem --- compile (keep this source list in sync with the Makefile) ------------
-set "INCS=/I python\csrc /I src /I KFCore\c /I KFCore\c\navigation_tools /I KFCore\tests"
-set "SRCS=src\ins.c src\geodetic_toolbox.c src\magnetic_model.c src\ahrs.c src\baro_alt.c src\nav_suite.c src\log.c KFCore\c\linalg.c KFCore\c\kalman_udu.c KFCore\c\miniblas.c python\csrc\ins_capi.c"
+set "INCS=/I python\csrc /I src"
+set "SRCS=src\ins.c src\geodetic_toolbox.c src\magnetic_model.c src\ahrs.c src\baro_alt.c src\nav_suite.c src\log.c src\linalg.c src\kalman_udu.c src\miniblas.c python\csrc\ins_capi.c"
 
 if not exist build_cl mkdir build_cl
 echo [1/3] compiling...

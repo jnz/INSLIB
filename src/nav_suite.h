@@ -211,7 +211,7 @@ typedef struct
         float    lon_rad;       /**< longitude [rad] */
         float    year;          /**< decimal year */
         uint32_t ins_refreshes; /**< ins.mag_model_refreshes last followed */
-    } mag_model;
+    } mag_model; /**< position and epoch for the WMM lookup, handed to every AHRS start */
 
     /** Heading carry-over across an ins re-initialization (REQ-SUITE-022): the
      *  last 3D heading INS held while converged, paired with the ARS yaw of
@@ -233,7 +233,7 @@ typedef struct
         float         out_yaw_rad; /**< latched heading + the ARS's yaw
                                         change since, as of the last
                                         update [rad] */
-    } yaw_carry;
+    } yaw_carry; /**< heading carry-over across an ins re-initialization (REQ-SUITE-022) */
 
     /* Zero-rotation trigger given to the ARS/AHRS on the last
        nav_suite_update() call (REQ-SUITE-009/-010): the caller's
@@ -282,7 +282,7 @@ typedef struct
        already carried inside ins_t.step_ctx. */
     struct
     {
-        ins_measurements_t m;
+        ins_measurements_t m;      /**< the caller's unmodified measurement block of this epoch */
         bool               active; /**< nav_suite_correct_step() has work to do */
     } step_ctx;                    /**< per-epoch scratch handed from
                                         nav_suite_predict_step() to nav_suite_correct_step() */
@@ -312,7 +312,7 @@ typedef struct
         bool last_ins_ready;                /**< ins_is_ready() as of the previous
                                                  epoch (edge detection for the
                                                  carry-over log, REQ-SUITE-022) */
-    } log_state;
+    } log_state; /**< logging-only bookkeeping, never read by the wrapper */
 } nav_suite_t;
 
 /******************************************************************************

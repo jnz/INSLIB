@@ -2980,7 +2980,7 @@ static void scenario_suite_selfhealing(void)
     s.baro_alt.x[0] = NAN;
     SH_EPOCH();
     /* ars/ahrs do NOT trip here: kalman_udu's own singularity guard
-       (KFCore) rejects the NaN-tainted Jacobian before it can corrupt
+       (kalman_udu.c) rejects the NaN-tainted Jacobian before it can corrupt
        d/U, and ins_quat_normalize() (pre-existing fallback) silently
        resets a non-finite quaternion to identity. The covariance is
        therefore never widened, so isfinite()-based ahrs_check_health()

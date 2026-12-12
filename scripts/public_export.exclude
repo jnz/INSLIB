@@ -14,6 +14,9 @@
 /datasets/baroalt_mag01/
 /CLAUDE.md
 /.claude/
+# Visual-inertial odometry work in progress, untracked in the private repo
+# (code, recorded drives, results). Nothing of it is part of the library.
+/vio/
 
 # Local build artifacts: rsync doesn't read .gitignore, so these would
 # otherwise be copied verbatim from whatever state the private working
@@ -33,10 +36,3 @@ __pycache__/
 
 # Not secret, just not part of the public snapshot's history:
 .git/
-
-# KFCore is a real git submodule in the private repo. rsync knows nothing
-# about submodules - copying it verbatim would commit its files as plain
-# tracked files instead, contradicting .gitmodules. release_public.sh
-# wires it up properly with `git submodule add` instead.
-/KFCore/
-/.gitmodules

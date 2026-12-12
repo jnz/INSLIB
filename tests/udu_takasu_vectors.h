@@ -1,6 +1,6 @@
 // AUTO-GENERATED TEST VECTORS - DO NOT EDIT
 // Generator: scripts/generate_udu_takasu_vectors.py (make udu-vectors)
-// Reference: Takasu/Cholesky update in double (KFCore/python), cross-
+// Reference: Takasu/Cholesky update in double (Python), cross-
 // checked against the Joseph-form vanilla filter by the generator.
 #pragma once
 

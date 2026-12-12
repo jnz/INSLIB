@@ -18,7 +18,7 @@
  *   magnetic yaw:  z = wrap(yaw_mag - yaw_nom)  = -dyaw
  *
  * The covariance is kept as a UDU factorisation (P = U * diag(d) * U');
- * prediction and fusion use the Thornton/Bierman routines from KFCore
+ * prediction and fusion use the Thornton/Bierman routines of kalman_udu.c
  * (kalman_udu.h), the same backend as ins. The robust update scales the
  * measurement covariance instead of dropping an outlier row (Chang 2014), so a
  * persistent-offset reference cannot deadlock.

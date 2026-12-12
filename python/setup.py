@@ -7,7 +7,7 @@ direct compiler call instead of a setuptools Extension, and the wheel is
 tagged ``py3-none-<platform>``: one wheel per platform serves every
 Python version.
 
-The source list and the KFCore limits are read from the top-level
+The source list and the Kalman backend limits are read from the top-level
 Makefile (SUITE_SRC, KFCORE_SRC, KFCORE_LIMITS), so the wheel and
 ``make pylib`` cannot drift apart. That needs the full repository
 checkout, which is why only wheels are published, no sdist.
@@ -133,7 +133,7 @@ class build_inslib(Command):
 
     @staticmethod
     def _includes():
-        incs = ["src", "KFCore/c", "KFCore/c/navigation_tools", "KFCore/tests"]
+        incs = ["src"]
         return [os.path.join(_HERE, "csrc")] + \
             [os.path.join(_ROOT, p) for p in incs]
 
@@ -185,8 +185,8 @@ class build_inslib(Command):
         missing = [p for p in srcs if not os.path.exists(p)]
         if missing:
             raise RuntimeError(
-                "missing C sources (KFCore submodule not initialized? run "
-                "git submodule update --init):\n  " + "\n  ".join(missing))
+                "missing C sources (not built from a full INSLIB "
+                "checkout?):\n  " + "\n  ".join(missing))
 
         cc_env = shlex.split(os.environ.get("CC", ""))
         limits = mk["KFCORE_LIMITS"]

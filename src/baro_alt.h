@@ -200,16 +200,16 @@ typedef struct
         next baro_alt_init. */
     struct
     {
-        bool  valid;
+        bool  valid;                /**< an accelerometer bias has been latched */
         float acc_bias_mps2;        /**< as of the loss */
         float acc_bias_stddev_mps2; /**< already inflated and clamped */
-    } bias_carry;
-    uint32_t n_invalid_input; /**< epochs/samples dropped at the
-                                   baro_alt_update() boundary (non-finite
-                                   acc/quaternion or non-finite/implausible
-                                   pressure) */
-    uint32_t n_zupt;          /**< zero-velocity updates applied
-                                   (baro_alt_zero_velocity_update) */
+    } bias_carry;                   /**< a_b latched by an accelerometer loss (REQ-BARO-027) */
+    uint32_t n_invalid_input;       /**< epochs/samples dropped at the
+                                         baro_alt_update() boundary (non-finite
+                                         acc/quaternion or non-finite/implausible
+                                         pressure) */
+    uint32_t n_zupt;                /**< zero-velocity updates applied
+                                         (baro_alt_zero_velocity_update) */
 
     /** Initial bias-prior consistency check (REQ-BARO-024, diagnostic only):
      *  while the caller feeds zero-velocity updates the platform stands still,
@@ -252,12 +252,12 @@ typedef struct
        and baro_alt_correct_step() cannot re-derive that afterwards. */
     struct
     {
-        float pressure_pa;
-        float baro_stddev_m;
-        bool  baro_valid;
-        bool  active; /**< baro_alt_correct_step() has work to do */
-    } step_ctx;       /**< per-epoch scratch handed from baro_alt_predict_step()
-                           to baro_alt_correct_step() */
+        float pressure_pa;   /**< pressure sample of this epoch [Pa] */
+        float baro_stddev_m; /**< barometric altitude 1-sigma of this sample [m] */
+        bool  baro_valid;    /**< the pressure sample passed the plausibility checks */
+        bool  active;        /**< baro_alt_correct_step() has work to do */
+    } step_ctx;              /**< per-epoch scratch handed from baro_alt_predict_step()
+                                  to baro_alt_correct_step() */
 
     /** Logging-only bookkeeping (see log.h): pure rate-detection so the optional
      *  LOG_* calls in baro_alt.c stay informative instead of flooding the sink.
@@ -269,7 +269,7 @@ typedef struct
         baro_alt_time_us_t t_last_acc_bias_prior_warn; /**< throttle for the
                                                             bias-prior warning
                                                             (0 = none yet) */
-    } log_state;
+    } log_state; /**< logging-only bookkeeping, never read by the filter */
 } baro_alt_t;
 
 /******************************************************************************

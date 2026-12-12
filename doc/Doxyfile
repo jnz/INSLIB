@@ -6,8 +6,9 @@
 #
 # Scope: the hand-written headers under src/ -- the library's documented
 # public API surface. Excludes generated data tables (wmm_lut.h,
-# wmm_test_vectors.h), the KFCore/RTKLIB submodules (third-party, not
-# ins's own API) and python/csrc/ins_capi.h (a deliberately terser
+# wmm_test_vectors.h), the numerical backend (linalg.h, miniblas.h,
+# kalman_udu.h: internal, not part of the filter API, documented in
+# its own headers) and python/csrc/ins_capi.h (a deliberately terser
 # ctypes-binding shim that documents itself as outside this process --
 # see its own file header).
 #
@@ -21,7 +22,8 @@ OUTPUT_DIRECTORY      = doxygen
 
 INPUT                 = ../src doxygen_modules.dox
 FILE_PATTERNS         = *.h *.dox
-EXCLUDE               = ../src/wmm_lut.h ../src/wmm_test_vectors.h
+EXCLUDE               = ../src/wmm_lut.h ../src/wmm_test_vectors.h \
+                        ../src/linalg.h ../src/miniblas.h ../src/kalman_udu.h
 RECURSIVE             = NO
 
 GENERATE_HTML         = YES

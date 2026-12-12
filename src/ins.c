@@ -44,14 +44,14 @@
 #define INS_US_PER_SEC (1000000LL)
 #define INS_US_PER_MS  (1000LL)
 
-/* KFCore sizes the scratch matrices of its Kalman backend from the
+/* The Kalman backend sizes its scratch matrices from the
    compile-time limits KALMAN_MAX_STATE_SIZE / KALMAN_MAX_NOISE_SIZE
-   (KFCore/c/kalman_udu.c). They default to 32, which costs several kB of
+   (kalman_udu.c). They default to 32, which costs several kB of
    stack per predict step, so the build lowers them to what INSLIB
    actually uses. Too small a value would overflow the scratchpads inside
    kalman_udu_predict(), so turn it into a build error here rather than a
    silent out-of-bounds write. Only checked when the build defines them,
-   otherwise KFCore's own (larger) defaults apply. */
+   otherwise the backend's own (larger) defaults apply. */
 #ifdef KALMAN_MAX_STATE_SIZE
 _Static_assert(KALMAN_MAX_STATE_SIZE >= INS_UNKNOWNS_MAX,
                "KALMAN_MAX_STATE_SIZE too small for INS_UNKNOWNS_MAX");
@@ -544,7 +544,7 @@ static inline void vec3_copy(const float src[3], float dst[3])
 
 static inline void vec3_zero(float v[3]) { v[0] = v[1] = v[2] = 0.0f; }
 
-/* y = R * x  (R is 3x3 column-major). Unrolled instead of KFCore's matmul,
+/* y = R * x  (R is 3x3 column-major). Unrolled instead of linalg's matmul,
  * same summation order as sgemm_. x is read first, so y may alias x. */
 static inline void mat3_mul_vec3(const float R[9], const float x[3], float y[3])
 {

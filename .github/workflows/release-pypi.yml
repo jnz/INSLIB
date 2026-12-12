@@ -101,8 +101,6 @@ jobs:
           - { os: macos-15, archs: arm64 }
     steps:
       - uses: actions/checkout@v6
-        with:
-          submodules: recursive
 
       - name: QEMU
         if: matrix.qemu

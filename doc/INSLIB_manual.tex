@@ -131,7 +131,7 @@
        \large Software Documentation and Mathematical Models\\[1cm]
        \includegraphics[width=0.33\textwidth]{figures/inslib_logo.pdf}
 }
-\newcommand{\inslibversion}{1.4.3}
+\newcommand{\inslibversion}{1.5.0}
 \author{Jan Zwiener \\ \texttt{jan@zwiener.org}}
 \date{Version \inslibversion\\[2mm] \today}
 
@@ -205,7 +205,7 @@ nav\_suite & \code{nav\_\allowbreak{}suite.[ch]}  & Wrapper: runs INS + two AHRS
 geodetic\_toolbox & \code{geodetic\_\allowbreak{}toolbox.[ch]} & Quaternion algebra, WGS84 geodesy, gravity model, Earth/transport rate. Reusable outside INSLIB. \\
 magnetic\_model & \code{magnetic\_\allowbreak{}model.[ch]}, \code{wmm\_\allowbreak{}lut.h} & World Magnetic Model lookup (declination, inclination, field strength, NED reference vector) from a generated grid. Reusable. \\
 sensor\_defaults & \code{sensor\_\allowbreak{}defaults.h} & Shared consumer-MEMS gyro noise defaults for INS and AHRS (see \S\ref{sec:defaults}). \\
-KFCore     & submodule               & \code{linalg} (column-major matrix functions), \code{kalman\_\allowbreak{}udu} (Bierman/Thornton UDU routines). \\
+Kalman backend & \code{linalg.[ch]}, \code{miniblas.[ch]}, \code{kalman\_\allowbreak{}udu.[ch]} & \code{linalg} (column-major matrix functions), \code{miniblas} (the BLAS subset \code{linalg} needs), \code{kalman\_\allowbreak{}udu} (Bierman/Thornton UDU routines). Originally the separate KFCore library. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -262,7 +262,7 @@ quantities are given in \si{\micro\tesla}, to match the World Magnetic Model.
 Figure~\ref{fig:arch} shows the dependencies between the modules. The three
 estimation modules (INS, AHRS, baro\_alt) are independent of each other, so each
 of them can be used standalone. They only share the math layer
-(geodetic\_toolbox, magnetic\_model, KFCore) and, in case of INS and AHRS, the
+(geodetic\_toolbox, magnetic\_model, Kalman backend) and, in case of INS and AHRS, the
 IMU noise fallback constants (sensor\_defaults.h). The
 \code{nav\_\allowbreak{}suite} wrapper is the only module which knows all
 filters.
@@ -291,7 +291,7 @@ filters.
   \node[lib, right=of geo] (wmm)
     {\code{magnetic\_\allowbreak{}model}\\[-1pt]{\scriptsize WMM lookup}};
   \node[lib, right=of wmm] (kfcore)
-    {KFCore\\[-1pt]{\scriptsize \code{linalg}, \code{kalman\_\allowbreak{}udu}}};
+    {Kalman backend\\[-1pt]{\scriptsize \code{linalg}, \code{kalman\_\allowbreak{}udu}}};
 
   \draw[arr] (suite.south -| ins) -- (ins);
   \draw[arr] (suite.south -| ahrs)  -- (ahrs);
@@ -307,7 +307,7 @@ filters.
   \draw[arr] (baro)  -- (kfcore);
 \end{tikzpicture}
     \caption{Module dependencies. The grey modules are helper modules:
-    \code{geodetic\_\allowbreak{}toolbox}, \code{KFCore} and
+    \code{geodetic\_\allowbreak{}toolbox}, the Kalman backend and
     \code{magnetic\_\allowbreak{}model} can be reused outside of this
     repository.}
 \label{fig:arch}

@@ -5,10 +5,10 @@ Two kinds of case. Prediction cases: P+ = Phi P Phi' + G diag(Q) G' and
 x+ = Phi x in double, against which the Thornton routine is compared.
 Update cases: each is one Kalman measurement update with a FULLY correlated
 measurement covariance R (dense, no zero off-diagonals), computed in double
-precision with the Takasu/Cholesky formulation from KFCore/python (the
-independent reference). The Joseph-form vanilla filter from the same package
-is run alongside as a cross-check of the reference itself, the generator
-aborts if the two disagree.
+precision with the Takasu/Cholesky formulation (kalman_takasu() below, the
+independent reference, as in github.com/jnz/KFCore/python). The Joseph-form
+vanilla filter (kalman_vanilla() below) is run alongside as a cross-check of
+the reference itself, the generator aborts if the two disagree.
 
 tests/test_ins_core.c:scenario_udu_vs_takasu feeds the same inputs through
 the C pipeline ins.c uses for correlated fixes (decorrelate + kalman_udu in
@@ -24,15 +24,10 @@ Ht (n x m, column-major), whose memory layout is exactly H row-major.
 """
 
 import os
-import sys
 
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path.insert(0, os.path.join(ROOT, "KFCore", "python"))
-
-from kfcore.kalman_takasu import kalman_takasu  # noqa: E402
-from kfcore.kalman_vanilla import kalman_vanilla  # noqa: E402
 
 OUT = os.path.join(ROOT, "tests", "udu_takasu_vectors.h")
 N_MAX = 15
@@ -41,7 +36,7 @@ Q_MAX = 15  # process noise columns
 
 
 def _cholesky_upper_shim():
-    """KFCore calls np.linalg.cholesky(S, upper=True), numpy >= 2.0 only."""
+    """kalman_takasu calls np.linalg.cholesky(S, upper=True), numpy >= 2.0 only."""
     try:
         np.linalg.cholesky(np.eye(1), upper=True)
         return
@@ -54,6 +49,40 @@ def _cholesky_upper_shim():
         return low.T if upper else low
 
     np.linalg.cholesky = shim
+
+
+def kalman_takasu(x, P, dz, R, H):
+    """Kalman update after T. Takasu with a Cholesky factor of S:
+    D = P H', S = H D + R, S = U'U, E = D U^-1, K = E U^-T,
+    x+ = x + K dz, P+ = P - E E'."""
+    n = x.shape[0]
+    m = dz.shape[0]
+    x = x.reshape(n, 1)
+    dz = dz.reshape(m, 1)
+    D = P @ H.T
+    S = H @ D + R
+    U = np.linalg.cholesky(S, upper=True)
+    E = np.linalg.solve(U.T, D.T).T  # E * U = D
+    K = np.linalg.solve(U, E.T).T  # K * U' = E
+    x = x + K @ dz
+    P = P - E @ E.T
+    P = 0.5 * (P + P.T)
+    return x.flatten(), P
+
+
+def kalman_vanilla(x, P, dz, R, H):
+    """Textbook Kalman update with the Joseph-form covariance update."""
+    n = x.shape[0]
+    m = dz.shape[0]
+    x = x.reshape(n, 1)
+    dz = dz.reshape(m, 1)
+    S = H @ P @ H.T + R
+    K = np.linalg.solve(S.T, np.dot(P, H.T).T).T
+    x = x + K @ dz
+    W = np.eye(n) - K @ H
+    P = W @ P @ W.T + K @ R @ K.T
+    P = 0.5 * (P + P.T)
+    return x.flatten(), P
 
 
 def make_state_cov(rng, n, sig_hi=10.0, sig_lo=1e-3):
@@ -156,7 +185,7 @@ def main():
     lines = [
         "// AUTO-GENERATED TEST VECTORS - DO NOT EDIT",
         "// Generator: scripts/generate_udu_takasu_vectors.py (make udu-vectors)",
-        "// Reference: Takasu/Cholesky update in double (KFCore/python), cross-",
+        "// Reference: Takasu/Cholesky update in double (Python), cross-",
         "// checked against the Joseph-form vanilla filter by the generator.",
         "#pragma once",
         "",
